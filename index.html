@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Educativo: Minería de Bitcoin</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --primary: #f59e0b; /* Naranja Bitcoin */
+            --primary-hover: #d97706;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            font-size: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 350px;
+            gap: 20px;
+            width: 100%;
+            max-width: 1300px;
+        }
+
+        /* Paneles Generales */
+        .panel {
+            background-color: var(--panel-bg);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .panel h2 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        /* Panel del Jugador */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background-color: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-box span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-box strong {
+            font-size: 1.2rem;
+            font-family: monospace;
+        }
+
+        .hash-display {
+            background-color: #000;
+            color: var(--success);
+            font-family: monospace;
+            padding: 15px;
+            border-radius: 8px;
+            word-break: break-all;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 1px solid var(--success);
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Selector de Hardware */
+        .hardware-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .hw-btn {
+            flex: 1;
+            background-color: transparent;
+            border: 2px solid var(--border);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .hw-btn:hover { background-color: rgba(255,255,255,0.05); }
+        .hw-btn.active {
+            border-color: var(--primary);
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* Controles */
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-primary { background-color: var(--primary); color: #000; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        
+        .btn-secondary { background-color: var(--border); color: white; }
+        .btn-secondary:hover { background-color: #475569; }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Competencia (Bots) */
+        .bot-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bot-card {
+            background-color: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bot-info h3 { font-size: 1rem; margin-bottom: 5px; }
+        .bot-info p { color: var(--text-muted); font-size: 0.85rem; }
+        
+        .bot-status {
+            font-size: 0.85rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background-color: var(--border);
+        }
+        .bot-status.mining { background-color: rgba(245, 158, 11, 0.2); color: var(--primary); animation: pulse 1.5s infinite; }
+
+        /* Panel Educativo */
+        .edu-card {
+            margin-bottom: 15px;
+        }
+        .edu-card h3 {
+            font-size: 0.95rem;
+            color: var(--primary);
+            margin-bottom: 5px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+        .edu-card p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* Overlay Modal (Resultados) */
+        #modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: var(--panel-bg);
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+            border: 2px solid var(--primary);
+        }
+
+        .modal-content h2 { color: var(--primary); margin-bottom: 15px; font-size: 1.8rem; }
+        .modal-content p { margin-bottom: 20px; font-size: 1.1rem; }
+
+        /* Animaciones */
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* Responsivo */
+        @media (max-width: 1024px) {
+            .container { grid-template-columns: 1fr 1fr; }
+            .edu-panel { grid-column: span 2; }
+        }
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+            .edu-panel { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>⛏️ Simulador de Minería de Bitcoin</h1>
+        <p>Aprende de forma interactiva cómo funciona el Proof of Work</p>
+    </header>
+
+    <div class="container">
+        <div class="panel">
+            <h2>Tu Centro de Minería</h2>
+            
+            <p style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.9rem;">1. Elige tu poder de cómputo:</p>
+            <div class="hardware-selector">
+                <button class="hw-btn active" onclick="selectHardware('cpu')" id="btn-cpu">💻 CPU<br><small>50 H/s</small></button>
+                <button class="hw-btn" onclick="selectHardware('gpu')" id="btn-gpu">🎮 GPU<br><small>500 H/s</small></button>
+                <button class="hw-btn" onclick="selectHardware('asic')" id="btn-asic">🚀 ASIC<br><small>2500 H/s</small></button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span>Nonce (Intentos)</span>
+                    <strong id="ui-nonce">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Dificultad (Ceros)</span>
+                    <strong id="ui-diff">4</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Tiempo Transcurrido</span>
+                    <strong id="ui-time">0.0s</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Energía Gastada</span>
+                    <strong id="ui-energy">0 W</strong>
+                </div>
+            </div>
+
+            <p style="margin-bottom: 5px; color: var(--text-muted); font-size: 0.9rem;">Hash Calculado (Buscando <span id="ui-target-zeros" style="color:var(--primary); font-weight:bold;">0000</span>...):</p>
+            <div class="hash-display" id="ui-hash">Esperando para minar...</div>
+
+            <div class="controls">
+                <button class="btn btn-secondary" id="btn-manual" onclick="mineManual()">🔨 Minar Manual</button>
+                <button class="btn btn-primary" id="btn-auto" onclick="toggleAutoMine()">⚡ Auto Minar</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Red de Bitcoin (Competencia)</h2>
+            <p style="margin-bottom: 15px; color: var(--text-muted); font-size: 0.9rem;">
+                Otros mineros están buscando el mismo bloque. ¡El primero en encontrar el hash correcto gana!
+            </p>
+
+            <div class="bot-list">
+                <div class="bot-card" id="bot1-card">
+                    <div class="bot-info">
+                        <h3>🤖 SatoshiBot (Granja GPU)</h3>
+                        <p>Poder: 1000 H/s</p>
+                    </div>
+                    <div class="bot-status" id="bot1-status">Esperando</div>
+                </div>
+
+                <div class="bot-card" id="bot2-card">
+                    <div class="bot-info">
+                        <h3>🏭 MegaPool (Granja ASIC)</h3>
+                        <p>Poder: 3000 H/s</p>
+                    </div>
+                    <div class="bot-status" id="bot2-status">Esperando</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel edu-panel">
+            <h2>📚 Conceptos Clave</h2>
+            
+            <div class="edu-card">
+                <h3>¿Qué es Proof of Work (PoW)?</h3>
+                <p>Es el sistema de consenso de Bitcoin. Requiere que los mineros gasten energía real y tiempo de computadora para resolver un acertijo matemático. Esto protege la red de ataques.</p>
+            </div>
+            
+            <div class="edu-card">
+                <h3>¿Qué es un Hash?</h3>
+                <p>Es una "huella digital" de longitud fija generada a partir de los datos. El acertijo consiste en generar un hash que comience con una cantidad específica de ceros.</p>
+            </div>
+
+            <div class="edu-card">
+                <h3>¿Qué es el Nonce?</h3>
+                <p>Significa "Number used once" (Número usado una vez). Como los datos del bloque no pueden cambiarse, los mineros cambian este número constantemente para generar un hash diferente en cada intento.</p>
+            </div>
+
+            <div class="edu-card">
+                <h3>¿Cómo funciona la Dificultad?</h3>
+                <p>Para asegurar que un bloque se mine cada 10 minutos (10s en este simulador), la red ajusta la dificultad automáticamente. Si se mina muy rápido, se requieren más ceros iniciales. Si tarda mucho, se piden menos ceros.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">¡Bloque Encontrado!</h2>
+            <p id="modal-msg">Has minado el bloque exitosamente.</p>
+            <div class="stat-box" style="margin-bottom: 20px;">
+                <span>Hash Ganador:</span>
+                <strong id="modal-hash" style="font-size: 0.9rem; color: var(--success); word-break: break-all;">0000...</strong>
+            </div>
+            <p id="modal-diff-msg" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;"></p>
+            <button class="btn btn-primary" style="width: 100%;" onclick="startNewRound()">🔄 Jugar Siguiente Ronda</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ESTADO DEL SIMULADOR
+         * Aquí guardamos las variables principales de la aplicación.
+         */
+        const state = {
+            difficulty: 4, // Empieza requiriendo 4 ceros al inicio
+            targetTimeSec: 10, // Tiempo ideal para encontrar un bloque en el simulador
+            
+            // Estado del jugador
+            nonce: 0,
+            energy: 0,
+            hardware: 'cpu',
+            hashRates: {
+                cpu: { rate: 50, power: 1 },    // 50 Hashes por segundo, 1 unidad de energía por tick
+                gpu: { rate: 500, power: 5 },   // 500 H/s, 5 energía
+                asic: { rate: 2500, power: 20 } // 2500 H/s, 20 energía
+            },
+            
+            // Estado de la ronda
+            isMining: false,
+            startTime: 0,
+            timeElapsed: 0,
+            timerInterval: null,
+            playerInterval: null,
+            visualHashInterval: null,
+            
+            // Bots
+            bots: [
+                { id: 'bot1', name: 'SatoshiBot', rate: 1000, interval: null },
+                { id: 'bot2', name: 'MegaPool', rate: 3000, interval: null }
+            ]
+        };
+
+        // Elementos del DOM
+        const uiNonce = document.getElementById('ui-nonce');
+        const uiDiff = document.getElementById('ui-diff');
+        const uiTime = document.getElementById('ui-time');
+        const uiEnergy = document.getElementById('ui-energy');
+        const uiHash = document.getElementById('ui-hash');
+        const uiTargetZeros = document.getElementById('ui-target-zeros');
+        const btnManual = document.getElementById('btn-manual');
+        const btnAuto = document.getElementById('btn-auto');
+
+        // Inicialización visual
+        updateTargetVisual();
+
+        /**
+         * Función para generar un Hash aleatorio (Simulado)
+         * En la realidad Bitcoin usa SHA-256. Aquí generamos un string hexadecimal de 64 caracteres.
+         */
+        function generateRandomHash() {
+            const hexChars = '0123456789abcdef';
+            let hash = '';
+            for (let i = 0; i < 64; i++) {
+                hash += hexChars[Math.floor(Math.random() * 16)];
+            }
+            return hash;
+        }
+
+        /**
+         * Cambiar el hardware seleccionado por el jugador
+         */
+        function selectHardware(type) {
+            if (state.isMining) return; // No permitir cambio mientras se mina
+            
+            document.querySelectorAll('.hw-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${type}`).classList.add('active');
+            state.hardware = type;
+        }
+
+        /**
+         * Actualizar el texto visual de la dificultad (Ej: de "000" a "0000")
+         */
+        function updateTargetVisual() {
+            uiDiff.innerText = state.difficulty;
+            uiTargetZeros.innerText = '0'.repeat(state.difficulty);
+        }
+
+        /**
+         * Lógica principal: Verifica si un hash cumple con la dificultad
+         */
+        function checkHash(hash) {
+            const targetPrefix = '0'.repeat(state.difficulty);
+            return hash.startsWith(targetPrefix);
+        }
+
+        /**
+         * Acción del botón "Minar Manual"
+         */
+        function mineManual() {
+            if (state.isMining) return; // Si está en auto, ignorar
+            if (state.startTime === 0) startTimer(); // Iniciar cronómetro en el primer clic
+
+            state.nonce++;
+            const hash = generateRandomHash();
+            
+            uiNonce.innerText = state.nonce;
+            uiHash.innerText = hash;
+            state.energy += state.hashRates[state.hardware].power;
+            uiEnergy.innerText = state.energy + " W";
+
+            if (checkHash(hash)) {
+                handleWin('Jugador', hash);
+            }
+        }
+
+        /**
+         * Activa o desactiva la minería automática
+         */
+        function toggleAutoMine() {
+            if (state.isMining) {
+                stopAllMining();
+                btnAuto.innerText = "⚡ Auto Minar";
+                btnAuto.classList.remove('btn-danger');
+                btnAuto.classList.add('btn-primary');
+                btnManual.disabled = false;
+                setBotsStatus('Esperando', false);
+            } else {
+                startAutoMining();
+                btnAuto.innerText = "🛑 Detener";
+                btnAuto.classList.remove('btn-primary');
+                btnAuto.classList.add('btn-danger');
+                btnManual.disabled = true;
+            }
+        }
+
+        /**
+         * Inicia los procesos automáticos de minería para el jugador y los bots
+         */
+        function startAutoMining() {
+            state.isMining = true;
+            if (state.startTime === 0) startTimer();
+
+            // Bloquear selector de hardware
+            document.querySelectorAll('.hw-btn').forEach(btn => btn.disabled = true);
+
+            // Iniciar Minero del Jugador
+            const hps = state.hashRates[state.hardware].rate; // Hashes por segundo
+            const hashesPerTick = Math.ceil(hps / 10); // Ejecutamos 10 ticks por segundo para no congelar la UI
+            
+            state.playerInterval = setInterval(() => {
+                for(let i=0; i<hashesPerTick; i++) {
+                    state.nonce++;
+                    let hash = generateRandomHash();
+                    
+                    // Solo actualizamos la UI con el último hash del lote para rendimiento
+                    if(i === hashesPerTick - 1) {
+                        uiHash.innerText = hash;
+                        uiNonce.innerText = state.nonce;
+                    }
+
+                    if (checkHash(hash)) {
+                        handleWin('Jugador', hash);
+                        return;
+                    }
+                }
+                state.energy += state.hashRates[state.hardware].power;
+                uiEnergy.innerText = state.energy + " W";
+            }, 100); // 100ms = 10 ticks por segundo
+
+            // Iniciar Bots
+            setBotsStatus('Minando...', true);
+            state.bots.forEach(bot => {
+                const botHashesPerTick = Math.ceil(bot.rate / 10);
+                bot.interval = setInterval(() => {
+                    for(let i=0; i<botHashesPerTick; i++) {
+                        if (checkHash(generateRandomHash())) {
+                            handleWin(bot.name, generateRandomHash()); // Pseudo-hash ganador para mostrar
+                            return;
+                        }
+                    }
+                }, 100);
+            });
+        }
+
+        /**
+         * Maneja el evento de encontrar un bloque
+         */
+        function handleWin(winnerName, winningHash) {
+            stopAllMining();
+            
+            // Forzamos el formato correcto visualmente en caso de desfase
+            const fixedHash = '0'.repeat(state.difficulty) + winningHash.substring(state.difficulty);
+
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modal-title');
+            const msg = document.getElementById('modal-msg');
+            const hashDisp = document.getElementById('modal-hash');
+            const diffMsg = document.getElementById('modal-diff-msg');
+
+            hashDisp.innerText = fixedHash;
+
+            if (winnerName === 'Jugador') {
+                title.innerText = "🎉 ¡Felicidades!";
+                title.style.color = "var(--success)";
+                msg.innerText = `Has minado el bloque en ${state.timeElapsed.toFixed(1)} segundos.`;
+                uiHash.innerText = fixedHash;
+                uiHash.style.backgroundColor = "rgba(16, 185, 129, 0.2)";
+            } else {
+                title.innerText = "❌ Bloque Perdido";
+                title.style.color = "var(--danger)";
+                msg.innerText = `${winnerName} encontró el bloque primero en ${state.timeElapsed.toFixed(1)} segundos.`;
+                uiHash.innerText = "Operación detenida por la red.";
+            }
+
+            // AJUSTE DE DIFICULTAD DINÁMICO (Concepto clave)
+            let diffExplanation = "";
+            if (state.timeElapsed < 5) {
+                state.difficulty++;
+                diffExplanation = `El bloque se minó muy rápido (< 5s). La red aumentó la dificultad a ${state.difficulty} ceros.`;
+            } else if (state.timeElapsed > 15 && state.difficulty > 2) {
+                state.difficulty--;
+                diffExplanation = `El bloque tardó mucho (> 15s). La red disminuyó la dificultad a ${state.difficulty} ceros.`;
+            } else {
+                diffExplanation = `El tiempo fue óptimo. La dificultad se mantiene en ${state.difficulty} ceros.`;
+            }
+            
+            diffMsg.innerText = "Ajuste de Red: " + diffExplanation;
+            modal.style.display = "flex";
+        }
+
+        /**
+         * Cronómetro principal
+         */
+        function startTimer() {
+            state.startTime = Date.now();
+            state.timerInterval = setInterval(() => {
+                state.timeElapsed = (Date.now() - state.startTime) / 1000;
+                uiTime.innerText = state.timeElapsed.toFixed(1) + "s";
+            }, 100);
+        }
+
+        /**
+         * Detiene todos los bucles y temporizadores
+         */
+        function stopAllMining() {
+            state.isMining = false;
+            clearInterval(state.timerInterval);
+            clearInterval(state.playerInterval);
+            state.bots.forEach(bot => clearInterval(bot.interval));
+            setBotsStatus('Esperando', false);
+        }
+
+        /**
+         * Cambia la UI de los bots
+         */
+        function setBotsStatus(text, isMining) {
+            state.bots.forEach(bot => {
+                const el = document.getElementById(`${bot.id}-status`);
+                el.innerText = text;
+                if(isMining) el.classList.add('mining');
+                else el.classList.remove('mining');
+            });
+        }
+
+        /**
+         * Reinicia las variables para la siguiente ronda (Mantiene la nueva dificultad)
+         */
+        function startNewRound() {
+            document.getElementById('modal').style.display = "none";
+            
+            // Reset variables
+            state.nonce = 0;
+            state.energy = 0;
+            state.startTime = 0;
+            state.timeElapsed = 0;
+            
+            // Reset UI
+            uiNonce.innerText = "0";
+            uiTime.innerText = "0.0s";
+            uiEnergy.innerText = "0 W";
+            uiHash.innerText = "Esperando para minar...";
+            uiHash.style.backgroundColor = "#000";
+            
+            updateTargetVisual();
+
+            // Reset botones
+            btnAuto.innerText = "⚡ Auto Minar";
+            btnAuto.classList.remove('btn-danger');
+            btnAuto.classList.add('btn-primary');
+            btnManual.disabled = false;
+            document.querySelectorAll('.hw-btn').forEach(btn => btn.disabled = false);
+        }
+    </script>
+</body>
+</html>
